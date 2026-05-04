@@ -10,14 +10,14 @@ OPENAI_API_KEY = os.getenv("OPENAI_API_KEY", "")
 COHERE_API_KEY = os.getenv("COHERE_API_KEY", "")
 
 # --- Qdrant ---
-QDRANT_HOST = "localhost"
+QDRANT_HOST = ":memory:"   # in-memory, no server needed
 QDRANT_PORT = 6333
 COLLECTION_NAME = "lab18_production"
 NAIVE_COLLECTION = "lab18_naive"
 
 # --- Embedding ---
-EMBEDDING_MODEL = "BAAI/bge-m3"
-EMBEDDING_DIM = 1024
+EMBEDDING_MODEL = "text-embedding-3-small"
+EMBEDDING_DIM = 1536
 
 # --- Chunking ---
 HIERARCHICAL_PARENT_SIZE = 2048

@@ -8,6 +8,8 @@ Basic = paragraph chunking + dense-only search (không hybrid, không rerank, kh
 import sys, os, time
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+if sys.stdout.encoding and sys.stdout.encoding.lower() not in ("utf-8", "utf8"):
+    sys.stdout.reconfigure(encoding="utf-8", errors="replace")
 
 from src.m1_chunking import load_documents, chunk_basic
 from src.m2_search import DenseSearch

@@ -1,3 +1,52 @@
 [
-  {"question": "hihi cả nhà tự tạo testset bằng cơm nhé", "ground_truth": "Không kịp tạo luôn"},
+  {
+    "question": "Tổng tài sản của Công ty Cổ phần ABC tính đến ngày 31/12/2023 là bao nhiêu?",
+    "ground_truth": "43.980 triệu đồng (VNĐ)",
+    "source": "bctc_2023.md"
+  },
+  {
+    "question": "Tài sản ngắn hạn của Công ty Cổ phần ABC vào ngày 31/12/2023 là bao nhiêu?",
+    "ground_truth": "15.420 triệu đồng (VNĐ)",
+    "source": "bctc_2023.md"
+  },
+  {
+    "question": "Nợ phải trả của Công ty Cổ phần ABC tính đến ngày 31/12/2023 là bao nhiêu?",
+    "ground_truth": "18.240 triệu đồng (VNĐ)",
+    "source": "bctc_2023.md"
+  },
+  {
+    "question": "Vốn chủ sở hữu của Công ty Cổ phần ABC vào ngày 31/12/2023 là bao nhiêu?",
+    "ground_truth": "25.740 triệu đồng (VNĐ)",
+    "source": "bctc_2023.md"
+  },
+  {
+    "question": "Doanh thu bán hàng và cung cấp dịch vụ của Công ty Cổ phần ABC trong năm 2023 là bao nhiêu?",
+    "ground_truth": "48.500 triệu đồng (VNĐ)",
+    "source": "bctc_2023.md"
+  },
+  {
+    "question": "Nghị định số 13/2023/NĐ-CP được ban hành vào ngày nào?",
+    "ground_truth": "Ngày ban hành: 17 tháng 4 năm 2023",
+    "source": "nghi_dinh_13_2023.md"
+  },
+  {
+    "question": "Nghị định số 13/2023/NĐ-CP có hiệu lực từ khi nào?",
+    "ground_truth": "Hiệu lực: 01 tháng 7 năm 2023",
+    "source": "nghi_dinh_13_2023.md"
+  },
+  {
+    "question": "Đối tượng nào không thuộc phạm vi áp dụng của Nghị định số 13/2023/NĐ-CP?",
+    "ground_truth": "Nghị định này quy định về bảo vệ dữ liệu cá nhân và trách nhiệm bảo vệ dữ liệu cá nhân của cơ quan, tổ chức, cá nhân có liên quan.",
+    "source": "nghi_dinh_13_2023.md"
+  },
+  {
+    "question": "Dữ liệu cá nhân cơ bản bao gồm những thông tin nào?",
+    "ground_truth": "Dữ liệu cá nhân cơ bản bao gồm: Họ, chữ đệm và tên khai sinh, tên gọi khác (nếu có); Ngày, tháng, năm sinh; Ngày, tháng, năm chết hoặc mất tích; Giới tính; Nơi sinh, nơi đăng ký khai sinh, nơi thường trú, nơi tạm trú, nơi ở hiện tại, quê quán, địa chỉ liên hệ; Quốc tịch; Hình ảnh của cá nhân; Số điện thoại, số chứng minh nhân dân, số định danh cá nhân, số hộ chiếu, số giấy phép lái xe, số biển số xe, số mã số thuế cá nhân, số bảo hiểm xã hội, số thẻ bảo hiểm y tế; Tình trạng hôn nhân; Thông tin về mối quan hệ gia đình (cha mẹ, con cái); Thông tin về tài khoản số của cá nhân; dữ liệu phản ánh hoạt động, lịch sử hoạt động trên không gian mạng.",
+    "source": "nghi_dinh_13_2023.md"
+  },
+  {
+    "question": "Xử lý dữ liệu cá nhân bao gồm những hoạt động nào?",
+    "ground_truth": "Xử lý dữ liệu cá nhân là một hoặc nhiều hoạt động tác động tới dữ liệu cá nhân, bao gồm: thu thập, ghi, phân tích, xác nhận, lưu trữ, chỉnh sửa, công khai, kết hợp, truy cập, truy xuất, thu hồi, mã hóa, giải mã, sao chép, chia sẻ, truyền đưa, cung cấp, chuyển giao, xóa.",
+    "source": "nghi_dinh_13_2023.md"
+  }
 ]

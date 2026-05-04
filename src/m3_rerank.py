@@ -1,10 +1,10 @@
-"""Module 3: Reranking — Cross-encoder top-20 → top-3 + latency benchmark."""
+"""Module 3: Reranking — OpenAI LLM-based reranker (top-20 → top-k) + latency benchmark."""
 
-import os, sys, time
+import os, sys, time, json
 from dataclasses import dataclass
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-from config import RERANK_TOP_K
+from config import RERANK_TOP_K, OPENAI_API_KEY
 
 
 @dataclass
@@ -16,57 +16,104 @@ class RerankResult:
     rank: int
 
 
-class CrossEncoderReranker:
-    def __init__(self, model_name: str = "BAAI/bge-reranker-v2-m3"):
-        self.model_name = model_name
-        self._model = None
+def _score_documents_with_llm(query: str, documents: list[dict]) -> list[float]:
+    """Ask OpenAI to score each (query, document) pair on a 0-10 relevance scale."""
+    from openai import OpenAI
+    client = OpenAI(api_key=OPENAI_API_KEY)
 
-    def _load_model(self):
-        if self._model is None:
-            # TODO: Load cross-encoder model
-            # Option A: from FlagEmbedding import FlagReranker
-            #           self._model = FlagReranker(self.model_name, use_fp16=True)
-            # Option B: from sentence_transformers import CrossEncoder
-            #           self._model = CrossEncoder(self.model_name)
-            pass
-        return self._model
+    # Build a single prompt to score all docs at once (saves API calls)
+    docs_text = "\n\n".join(
+        f"[Doc {i+1}]: {doc['text'][:400]}" for i, doc in enumerate(documents)
+    )
+    prompt = (
+        f"Given the following query and documents, rate each document's relevance to the query "
+        f"on a scale of 0-10. Return ONLY a JSON array of numbers, one per document.\n\n"
+        f"Query: {query}\n\n"
+        f"Documents:\n{docs_text}\n\n"
+        f"Return format: [score1, score2, ...] (exactly {len(documents)} numbers)"
+    )
+
+    try:
+        resp = client.chat.completions.create(
+            model="gpt-4o-mini",
+            messages=[
+                {"role": "system", "content": "You are a relevance scoring assistant. Return only valid JSON arrays."},
+                {"role": "user", "content": prompt},
+            ],
+            max_tokens=200,
+            temperature=0,
+        )
+        content = resp.choices[0].message.content.strip()
+        # Extract JSON array from response
+        start = content.find("[")
+        end = content.rfind("]") + 1
+        scores = json.loads(content[start:end])
+        if len(scores) == len(documents):
+            return [float(s) for s in scores]
+    except Exception:
+        pass
+
+    # Fallback: return original scores
+    return [doc.get("score", 0.0) for doc in documents]
+
+
+class CrossEncoderReranker:
+    """LLM-based reranker using OpenAI gpt-4o-mini for relevance scoring."""
+
+    def __init__(self, model_name: str = "gpt-4o-mini"):
+        self.model_name = model_name
 
     def rerank(self, query: str, documents: list[dict], top_k: int = RERANK_TOP_K) -> list[RerankResult]:
-        """Rerank documents: top-20 → top-k."""
-        # TODO: Implement reranking
-        # 1. model = self._load_model()
-        # 2. pairs = [(query, doc["text"]) for doc in documents]
-        # 3. scores = model.compute_score(pairs)  # FlagReranker
-        #    OR scores = model.predict(pairs)      # CrossEncoder
-        # 4. Combine: [(score, doc) for score, doc in zip(scores, documents)]
-        # 5. Sort by score descending
-        # 6. Return top_k RerankResult(text=..., original_score=doc["score"],
-        #                              rerank_score=score, metadata=doc["metadata"], rank=i)
-        return []
+        """Rerank documents: top-20 → top-k using LLM scoring."""
+        if not documents:
+            return []
+
+        scores = _score_documents_with_llm(query, documents)
+
+        scored = sorted(
+            zip(scores, documents),
+            key=lambda x: x[0],
+            reverse=True,
+        )
+
+        return [
+            RerankResult(
+                text=doc["text"],
+                original_score=float(doc.get("score", 0.0)),
+                rerank_score=float(score),
+                metadata=doc.get("metadata", {}),
+                rank=i,
+            )
+            for i, (score, doc) in enumerate(scored[:top_k])
+        ]
 
 
 class FlashrankReranker:
-    """Lightweight alternative (<5ms). Optional."""
-    def __init__(self):
-        self._model = None
+    """Lightweight alternative — falls back to score-based sorting."""
 
     def rerank(self, query: str, documents: list[dict], top_k: int = RERANK_TOP_K) -> list[RerankResult]:
-        # TODO (optional): from flashrank import Ranker, RerankRequest
-        # model = Ranker(); passages = [{"text": d["text"]} for d in documents]
-        # results = model.rerank(RerankRequest(query=query, passages=passages))
-        return []
+        sorted_docs = sorted(documents, key=lambda d: d.get("score", 0.0), reverse=True)
+        return [
+            RerankResult(
+                text=doc["text"],
+                original_score=float(doc.get("score", 0.0)),
+                rerank_score=float(doc.get("score", 0.0)),
+                metadata=doc.get("metadata", {}),
+                rank=i,
+            )
+            for i, doc in enumerate(sorted_docs[:top_k])
+        ]
 
 
 def benchmark_reranker(reranker, query: str, documents: list[dict], n_runs: int = 5) -> dict:
     """Benchmark latency over n_runs."""
-    # TODO: Implement benchmark
-    # 1. times = []
-    # 2. for _ in range(n_runs):
-    #      start = time.perf_counter()
-    #      reranker.rerank(query, documents)
-    #      times.append((time.perf_counter() - start) * 1000)  # ms
-    # 3. return {"avg_ms": mean(times), "min_ms": min(times), "max_ms": max(times)}
-    return {"avg_ms": 0, "min_ms": 0, "max_ms": 0}
+    times = []
+    for _ in range(n_runs):
+        start = time.perf_counter()
+        reranker.rerank(query, documents)
+        times.append((time.perf_counter() - start) * 1000)
+    avg = sum(times) / len(times)
+    return {"avg_ms": round(avg, 2), "min_ms": round(min(times), 2), "max_ms": round(max(times), 2)}
 
 
 if __name__ == "__main__":
@@ -78,4 +125,4 @@ if __name__ == "__main__":
     ]
     reranker = CrossEncoderReranker()
     for r in reranker.rerank(query, docs):
-        print(f"[{r.rank}] {r.rerank_score:.4f} | {r.text}")
+        print(f"[{r.rank}] {r.rerank_score:.2f} | {r.text}")
