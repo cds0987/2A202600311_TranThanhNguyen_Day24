@@ -1,0 +1,134 @@
+name: RAGAS Evaluation & Guardrail Check
+
+on:
+  pull_request:
+  schedule:
+    - cron: "0 2 * * *"   # Nightly drift monitoring at 02:00 UTC
+
+env:
+  OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
+
+jobs:
+  evaluate:
+    name: Phase A — RAGAS Evaluation
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@v3
+
+      - name: Set up Python
+        uses: actions/setup-python@v4
+        with:
+          python-version: "3.11"
+
+      - name: Cache pip dependencies
+        uses: actions/cache@v3
+        with:
+          path: ~/.cache/pip
+          key: ${{ runner.os }}-pip-${{ hashFiles('requirements.txt') }}
+
+      - name: Install dependencies
+        run: pip install -r requirements.txt
+
+      - name: Run RAGAS evaluation
+        run: python evaluate/run_ragas.py
+
+      - name: Check SLO thresholds
+        run: |
+          python evaluate/check_thresholds.py \
+            --faithfulness 0.8 \
+            --relevancy 0.75 \
+            --context-precision 0.70 \
+            --context-recall 0.70
+
+      - name: Run failure analysis
+        run: python evaluate/failure_analysis.py
+
+      - name: Upload RAGAS results
+        uses: actions/upload-artifact@v3
+        if: always()
+        with:
+          name: ragas-results
+          path: |
+            ragas_results.csv
+            reports/failure_analysis_report.json
+
+  guardrails:
+    name: Phase C — Guardrail Safety Check
+    runs-on: ubuntu-latest
+    needs: evaluate
+
+    steps:
+      - uses: actions/checkout@v3
+
+      - name: Set up Python
+        uses: actions/setup-python@v4
+        with:
+          python-version: "3.11"
+
+      - name: Install dependencies
+        run: pip install -r requirements.txt
+
+      - name: Run adversarial tests
+        run: python guardrails/adversarial_test.py
+
+      - name: Check guardrail effectiveness (≥ 90%)
+        run: |
+          python -c "
+          import json, sys
+          with open('reports/adversarial_test_report.json') as f:
+              r = json.load(f)
+          eff = float(r['guardrail_effectiveness'].replace('%',''))
+          print(f'Guardrail effectiveness: {eff:.1f}%')
+          if eff < 90.0:
+              print('FAIL: effectiveness below 90%')
+              sys.exit(1)
+          print('PASS')
+          "
+
+      - name: Upload guardrail report
+        uses: actions/upload-artifact@v3
+        if: always()
+        with:
+          name: guardrail-report
+          path: reports/adversarial_test_report.json
+
+  judge:
+    name: Phase B — LLM Judge Alignment
+    runs-on: ubuntu-latest
+    needs: evaluate
+
+    steps:
+      - uses: actions/checkout@v3
+
+      - name: Set up Python
+        uses: actions/setup-python@v4
+        with:
+          python-version: "3.11"
+
+      - name: Install dependencies
+        run: pip install -r requirements.txt
+
+      - name: Run LLM-as-a-Judge
+        run: python evaluate/llm_judge.py
+
+      - name: Check Cohen's kappa (≥ 0.6)
+        run: |
+          python -c "
+          import json, sys
+          with open('reports/llm_judge_report.json') as f:
+              r = json.load(f)
+          kappa = r.get('human_alignment', {}).get('cohen_kappa', 0)
+          print(f\"Cohen's kappa: {kappa:.3f}\")
+          if kappa < 0.6:
+              print('FAIL: kappa below 0.6 threshold')
+              sys.exit(1)
+          print('PASS')
+          "
+
+      - name: Upload judge report
+        uses: actions/upload-artifact@v3
+        if: always()
+        with:
+          name: llm-judge-report
+          path: reports/llm_judge_report.json

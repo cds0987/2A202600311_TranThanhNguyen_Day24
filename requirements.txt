@@ -1,0 +1,31 @@
+# ── Core RAG (Day 18) ───────────────────────────────────────────
+openai>=1.30.0
+python-dotenv>=1.0.0
+qdrant-client>=1.9.0
+rank-bm25>=0.2.2
+pdfplumber>=0.11.0
+
+# ── Evaluation — RAGAS (Lab 24 Phase A) ─────────────────────────
+ragas>=0.2.0
+langchain-openai>=0.1.0
+pandas>=2.0.0
+
+# ── LLM Judge (Lab 24 Phase B) ──────────────────────────────────
+scikit-learn>=1.4.0
+
+# ── Guardrails (Lab 24 Phase C) ─────────────────────────────────
+presidio-analyzer>=2.2.354
+presidio-anonymizer>=2.2.354
+spacy>=3.7.0
+# After install: python -m spacy download en_core_web_lg
+
+# ── Observability & Latency ─────────────────────────────────────
+numpy>=1.26.0
+
+# ── Optional: Llama Guard 3 (self-hosted moderation) ────────────
+# transformers>=4.40.0
+# torch>=2.2.0
+# accelerate>=0.30.0
+
+# ── Optional: Vietnamese NLP ────────────────────────────────────
+# underthesea>=6.8.0
